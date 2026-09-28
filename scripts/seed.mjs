@@ -544,6 +544,7 @@ async function seedBookings(db, { userId, venueId, log }) {
   }
 
   for (const input of BOOKINGS) await booking(input);
+  await db.query("SELECT setval('booking_reference_seq', $1, true)", [counter]);
   log(`✔ ${counter} bookings`);
   return counter;
 }
