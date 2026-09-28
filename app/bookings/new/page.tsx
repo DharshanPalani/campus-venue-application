@@ -1,0 +1,84 @@
+import type { Metadata } from "next";
+
+import { PageHeader, PageShell } from "@/components/layout/shell";
+import { BookingRequestForm } from "@/components/booking/booking-request-form";
+import { requireUser } from "@/lib/auth/guards";
+import { COLLEGE } from "@/lib/config";
+import { addDaysKey, todayKey } from "@/lib/time";
+import { listActiveVenues } from "@/services/venue.service";
+
+export const metadata: Metadata = { title: "New booking request" };
+
+type SearchParams = Record<string, string | string[] | undefined>;
+
+function first(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function validClock(value: string | undefined, fallback: string): string {
+  return value && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : fallback;
+}
+
+export default async function NewBookingPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const [user, query, venues] = await Promise.all([
+    requireUser("/bookings/new"),
+    searchParams,
+    listActiveVenues(),
+  ]);
+  const today = todayKey(COLLEGE.timeZone);
+  const requestedDay = first(query.day);
+  const day =
+    requestedDay &&
+    /^\d{4}-\d{2}-\d{2}$/.test(requestedDay) &&
+    requestedDay >= today
+      ? requestedDay
+      : today;
+  const requestedVenue = first(query.venue);
+  const defaultVenueId =
+    venues.find(
+      (venue) => venue.slug === requestedVenue || venue.id === requestedVenue,
+    )?.id ??
+    venues[0]?.id ??
+    "";
+
+  return (
+    <PageShell size="narrow">
+      <PageHeader
+        title="Request a venue"
+        description="Tell us what you’re planning. Your request will be sent to the campus venue team for review."
+        breadcrumbs={[{ href: "/venues", label: "Browse venues" }]}
+      />
+      {venues.length ? (
+        <div className="border-y border-slate-200 bg-white px-5 py-6 sm:px-7">
+          <BookingRequestForm
+            venues={venues}
+            defaultVenueId={defaultVenueId}
+            day={day}
+            startTime={validClock(first(query.start), "09:00")}
+            endTime={validClock(first(query.end), "10:00")}
+            maxDay={addDaysKey(today, 120)}
+            profile={{
+              fullName: user.full_name,
+              email: user.email,
+              department: user.department,
+              phone: user.phone,
+            }}
+          />
+        </div>
+      ) : (
+        <div className="border-y border-slate-200 bg-white py-12 text-center">
+          <p className="font-semibold text-slate-900">
+            There are no bookable venues right now.
+          </p>
+          <p className="mt-1 text-sm text-slate-600">
+            Please contact the campus venue team for assistance.
+          </p>
+        </div>
+      )}
+    </PageShell>
+  );
+}
