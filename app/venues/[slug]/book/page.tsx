@@ -18,5 +18,11 @@ export default async function VenueBookingRedirect({
     const value = first(query[key]);
     if (value) destination.set(key, value);
   }
+  const selectedDays = Array.isArray(query.days)
+    ? query.days.flatMap((value) => value.split(","))
+    : (query.days ?? []).toString().split(",");
+  if (selectedDays.length && selectedDays[0]) {
+    destination.set("days", [...new Set(selectedDays)].join(","));
+  }
   redirect(`/bookings/new?${destination.toString()}`);
 }

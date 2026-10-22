@@ -2,12 +2,8 @@ import { z } from "zod";
 
 import { clockField, dayKeyField, emailField, optionalText, phoneField, shortText } from "./common";
 
-/** Step 2 of the wizard: which venue, when, for how long. */
-export const bookingRequestSchema = z.object({
+const bookingDetailsSchema = z.object({
   venueId: z.string().uuid("Choose a venue."),
-  day: dayKeyField,
-  startTime: clockField,
-  endTime: clockField,
   purpose: z
     .string()
     .trim()
@@ -24,6 +20,52 @@ export const bookingRequestSchema = z.object({
   contactPhone: phoneField,
   requirements: optionalText(1000),
   notes: optionalText(1000),
+});
+
+const bookingScheduleEntrySchema = z.object({
+  day: dayKeyField,
+  startTime: clockField,
+  endTime: clockField,
+});
+
+const bookingScheduleSchema = z.preprocess(
+  (value) => {
+    if (typeof value !== "string") return value;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  },
+  z
+    .array(bookingScheduleEntrySchema)
+    .min(1, "Select at least one booking date.")
+    .max(121, "Choose no more than 121 booking dates.")
+    .superRefine((entries, context) => {
+      const dates = new Set<string>();
+      entries.forEach((entry, index) => {
+        if (dates.has(entry.day)) {
+          context.addIssue({
+            code: "custom",
+            message: "A date can only be selected once.",
+            path: [index, "day"],
+          });
+        }
+        dates.add(entry.day);
+      });
+    }),
+);
+
+/** New requests can contain individually timed bookings on selected dates. */
+export const bookingCreateSchema = bookingDetailsSchema.extend({
+  schedule: bookingScheduleSchema,
+});
+
+/** Existing booking edits still update one booking and one date at a time. */
+export const bookingRequestSchema = bookingDetailsSchema.extend({
+  day: dayKeyField,
+  startTime: clockField,
+  endTime: clockField,
 });
 
 export const bookingUpdateSchema = bookingRequestSchema;
@@ -49,4 +91,5 @@ export const availabilityQuerySchema = z.object({
 });
 
 export type BookingRequestInput = z.infer<typeof bookingRequestSchema>;
+export type BookingCreateInput = z.infer<typeof bookingCreateSchema>;
 export type BookingDecisionInput = z.infer<typeof bookingDecisionSchema>;

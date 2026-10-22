@@ -16,7 +16,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { toActionResult } from "@/lib/errors";
 import {
   cancelBooking,
-  createBooking,
+  createBookings,
   decideBooking,
   updateBooking,
 } from "@/services/booking.service";
@@ -24,6 +24,7 @@ import { suggestNextAvailableSlot } from "@/services/availability.service";
 import type { ActionResult, BookingDetail } from "@/types/domain";
 import {
   bookingCancelSchema,
+  bookingCreateSchema,
   bookingDecisionSchema,
   bookingRequestSchema,
 } from "@/validations/booking";
@@ -44,26 +45,26 @@ export async function createBookingAction(
   _previous: ActionResult<BookingDetail>,
   formData: FormData,
 ): Promise<ActionResult<BookingDetail>> {
-  let created: BookingDetail | null = null;
+  let created: BookingDetail[] | null = null;
 
   try {
     const user = await getCurrentUser();
     if (!user) return fail(SIGNED_OUT_MESSAGE);
 
-    created = await createBooking(
+    created = await createBookings(
       user,
-      parseFormData(bookingRequestSchema, formData),
+      parseFormData(bookingCreateSchema, formData),
     );
   } catch (error) {
     return toActionResult(error);
   }
 
-  const booking = created;
-  if (!booking)
+  const firstBooking = created?.[0];
+  if (!firstBooking)
     return fail("The request could not be created. Please try again.");
 
-  revalidateBookingSurfaces(booking.id);
-  redirect(`/bookings/${booking.id}?created=1`);
+  revalidateBookingSurfaces(firstBooking.id);
+  redirect(`/bookings/${firstBooking.id}?created=1&count=${created.length}`);
 }
 
 export async function updateBookingAction(

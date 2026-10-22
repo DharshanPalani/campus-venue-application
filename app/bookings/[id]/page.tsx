@@ -47,6 +47,8 @@ export default async function BookingDetailPage({
   const { booking, history } = record;
   const canEdit = canManageBooking(user, booking);
   const canCancel = canCancelBooking(user, booking);
+  const query = await searchParams;
+  const createdCount = Number(first(query, "count")) || 1;
 
   return (
     <PageShell size="narrow">
@@ -65,12 +67,14 @@ export default async function BookingDetailPage({
           </Badge>
         }
       />
-      {first(await searchParams, "created") === "1" ? (
+      {first(query, "created") === "1" ? (
         <p
           role="status"
           className="mb-5 border-l-4 border-emerald-500 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
         >
-          Your request was sent to the venue team.
+          {createdCount > 1
+            ? `${createdCount} separate requests were sent to the venue team. You can review them in My bookings.`
+            : "Your request was sent to the venue team."}
         </p>
       ) : null}
       <div className="space-y-5">

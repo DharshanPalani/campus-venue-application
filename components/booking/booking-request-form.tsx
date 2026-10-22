@@ -7,6 +7,7 @@ import {
   createBookingAction,
   updateBookingAction,
 } from "@/app/actions/bookings";
+import { BookingScheduleFields } from "@/components/booking/booking-schedule-fields";
 import { buttonClass } from "@/components/ui/button";
 import { Field, FormAlert, Input, Textarea } from "@/components/ui/fields";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -35,6 +36,7 @@ export function BookingRequestForm({
   venues,
   defaultVenueId,
   day,
+  selectedDays = [],
   startTime,
   endTime,
   profile,
@@ -46,6 +48,7 @@ export function BookingRequestForm({
   venues: VenueWithImage[];
   defaultVenueId: string;
   day: string;
+  selectedDays?: string[];
   startTime: string;
   endTime: string;
   profile: {
@@ -90,48 +93,59 @@ export function BookingRequestForm({
             ))}
           </select>
         </Field>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Field name="day" label="Date" required error={errors?.day}>
-            <Input
-              id="day"
-              name="day"
-              type="date"
-              min={day}
-              max={maxDay}
-              defaultValue={day}
-              required
-              error={errors?.day}
-            />
-          </Field>
-          <Field
-            name="startTime"
-            label="Starts"
-            required
-            error={errors?.startTime}
-          >
-            <Input
-              id="startTime"
+        {bookingId ? (
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field name="day" label="Date" required error={errors?.day}>
+              <Input
+                id="day"
+                name="day"
+                type="date"
+                min={day}
+                max={maxDay}
+                defaultValue={day}
+                required
+                error={errors?.day}
+              />
+            </Field>
+            <Field
               name="startTime"
-              type="time"
-              defaultValue={startTime}
+              label="Starts"
               required
               error={errors?.startTime}
-            />
-          </Field>
-          <Field name="endTime" label="Ends" required error={errors?.endTime}>
-            <Input
-              id="endTime"
-              name="endTime"
-              type="time"
-              defaultValue={endTime}
-              required
-              error={errors?.endTime}
-            />
-          </Field>
-        </div>
+            >
+              <Input
+                id="startTime"
+                name="startTime"
+                type="time"
+                defaultValue={startTime}
+                required
+                error={errors?.startTime}
+              />
+            </Field>
+            <Field name="endTime" label="Ends" required error={errors?.endTime}>
+              <Input
+                id="endTime"
+                name="endTime"
+                type="time"
+                defaultValue={endTime}
+                required
+                error={errors?.endTime}
+              />
+            </Field>
+          </div>
+        ) : (
+          <BookingScheduleFields
+            day={day}
+            selectedDays={selectedDays}
+            startTime={startTime}
+            endTime={endTime}
+            maxDay={maxDay}
+            error={errors?.schedule}
+          />
+        )}
         <p className="text-xs text-slate-500">
           Requests need 30 minutes’ notice and can be made up to 120 days ahead.
-          Final availability is confirmed when the request is reviewed.
+          Final availability is confirmed when each request is reviewed.
         </p>
       </section>
 

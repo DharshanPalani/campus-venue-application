@@ -33,7 +33,11 @@ import type {
   User,
   VenueWithImage,
 } from "@/types/domain";
-import type { BookingDecisionInput, BookingRequestInput } from "@/validations/booking";
+import type {
+  BookingCreateInput,
+  BookingDecisionInput,
+  BookingRequestInput,
+} from "@/validations/booking";
 
 const TZ = COLLEGE.timeZone;
 
@@ -250,7 +254,19 @@ function detailsColumns(input: BookingRequestInput) {
 }
 
 /** Same fields in the shape `bookingRepository.create` expects. */
-function detailsFields(input: BookingRequestInput) {
+type BookingDetailsInput = Pick<
+  BookingRequestInput,
+  | "purpose"
+  | "attendeeCount"
+  | "department"
+  | "contactName"
+  | "contactEmail"
+  | "contactPhone"
+  | "requirements"
+  | "notes"
+>;
+
+function detailsFields(input: BookingDetailsInput) {
   return {
     purpose: input.purpose,
     attendeeCount: input.attendeeCount,
@@ -267,48 +283,64 @@ function detailsFields(input: BookingRequestInput) {
 
 /** Creates a PENDING request and records the first audit entry. */
 export async function createBooking(user: User, input: BookingRequestInput): Promise<BookingDetail> {
+  const [booking] = await createBookings(user, {
+    ...input,
+    schedule: [{ day: input.day, startTime: input.startTime, endTime: input.endTime }],
+  });
+  return booking!;
+}
+
+/** Creates one pending request for each selected date, atomically. */
+export async function createBookings(
+  user: User,
+  input: BookingCreateInput,
+): Promise<BookingDetail[]> {
   return withTransaction(async (tx) => {
     const venue = await requireVenue(input.venueId, tx);
-    const window = toWindow(input.day, input.startTime, input.endTime);
-
-    validateWindow(window, venue);
     assertCapacity(input.attendeeCount, venue);
-    await assertNoApprovedConflict(
-      { venueId: venue.id, start: window.start, end: window.end },
-      tx,
-    );
+    const created: BookingDetail[] = [];
 
-    const reference = await bookingRepository.nextReference(
-      Number(toDayKey(window.start, TZ).slice(0, 4)),
-      tx,
-    );
+    for (const schedule of input.schedule) {
+      const window = toWindow(schedule.day, schedule.startTime, schedule.endTime);
+      validateWindow(window, venue);
+      await assertNoApprovedConflict(
+        { venueId: venue.id, start: window.start, end: window.end },
+        tx,
+      );
 
-    const booking = await bookingRepository.create(
-      {
-        reference,
-        userId: user.id,
-        venueId: venue.id,
-        start: window.start,
-        end: window.end,
-        ...detailsFields(input),
-      },
-      tx,
-    );
+      const reference = await bookingRepository.nextReference(
+        Number(toDayKey(window.start, TZ).slice(0, 4)),
+        tx,
+      );
+      const booking = await bookingRepository.create(
+        {
+          reference,
+          userId: user.id,
+          venueId: venue.id,
+          start: window.start,
+          end: window.end,
+          ...detailsFields(input),
+        },
+        tx,
+      );
 
-    await bookingHistoryRepository.insert(
-      {
-        bookingId: booking.id,
-        actorId: user.id,
-        actorRole: user.role,
-        action: "CREATED",
-        summary: `Requested ${venue.name} for ${formatWindow(window.start, window.end)}`,
-        note: input.notes || null,
-      },
-      tx,
-    );
+      await bookingHistoryRepository.insert(
+        {
+          bookingId: booking.id,
+          actorId: user.id,
+          actorRole: user.role,
+          action: "CREATED",
+          summary: `Requested ${venue.name} for ${formatWindow(window.start, window.end)}`,
+          note: input.notes || null,
+        },
+        tx,
+      );
 
-    const detail = await bookingRepository.findDetailById(booking.id, tx);
-    return detail!;
+      const detail = await bookingRepository.findDetailById(booking.id, tx);
+      created.push(detail!);
+    }
+
+    return created;
   });
 }
 
@@ -628,4 +660,3 @@ export function bookingListFiltersFrom(
 }
 
 export { bookingRepository, bookingHistoryRepository };
-

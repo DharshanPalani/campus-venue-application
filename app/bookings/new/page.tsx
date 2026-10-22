@@ -19,6 +19,12 @@ function validClock(value: string | undefined, fallback: string): string {
   return value && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : fallback;
 }
 
+function isValidDayKey(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 export default async function NewBookingPage({
   searchParams,
 }: {
@@ -37,6 +43,20 @@ export default async function NewBookingPage({
     requestedDay >= today
       ? requestedDay
       : today;
+  const maxDay = addDaysKey(today, 120);
+  const selectedDaysQuery = Array.isArray(query.days)
+    ? query.days.flatMap((value) => value.split(","))
+    : (query.days ?? "").split(",");
+  const selectedDays = [
+    ...new Set(
+      selectedDaysQuery.filter(
+        (value) =>
+          isValidDayKey(value) &&
+          value >= today &&
+          value <= maxDay,
+      ),
+    ),
+  ].sort();
   const requestedVenue = first(query.venue);
   const defaultVenueId =
     venues.find(
@@ -58,9 +78,10 @@ export default async function NewBookingPage({
             venues={venues}
             defaultVenueId={defaultVenueId}
             day={day}
+            selectedDays={selectedDays}
             startTime={validClock(first(query.start), "09:00")}
             endTime={validClock(first(query.end), "10:00")}
-            maxDay={addDaysKey(today, 120)}
+            maxDay={maxDay}
             profile={{
               fullName: user.full_name,
               email: user.email,

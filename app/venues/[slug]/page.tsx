@@ -12,7 +12,7 @@ import { VenueImage } from "@/components/venue/venue-image";
 import { getCurrentUser } from "@/lib/auth/session";
 import { COLLEGE } from "@/lib/config";
 import { formatClockLabel, formatDayKey } from "@/lib/format";
-import { todayKey } from "@/lib/time";
+import { addDaysKey, todayKey } from "@/lib/time";
 import {
   getDayAvailability,
   getMonthSummaries,
@@ -70,6 +70,19 @@ export default async function VenuePage({
 
   const today = todayKey(COLLEGE.timeZone);
   const day = validDay(first(query.day), today);
+  const rawSelectedDays = Array.isArray(query.days)
+    ? query.days.flatMap((value) => value.split(","))
+    : (query.days ?? "").split(",");
+  const selectedDays = [
+    ...new Set(
+      rawSelectedDays
+        .map((value) => validDay(value, ""))
+        .filter(
+          (value) =>
+            value >= today && value <= addDaysKey(today, 120),
+        ),
+    ),
+  ].sort();
   const monthValue = first(query.month);
   const month =
     monthValue && /^\d{4}-\d{2}$/.test(monthValue)
@@ -108,7 +121,7 @@ export default async function VenuePage({
             actions={
               venue.is_active ? (
                 <Link
-                  href={`/venues/${venue.slug}/book?day=${day}`}
+                  href={`/venues/${venue.slug}/book?day=${day}${selectedDays.length ? `&days=${encodeURIComponent(selectedDays.join(","))}` : ""}`}
                   className={buttonClass()}
                 >
                   <CalendarCheck className="h-4 w-4" aria-hidden /> Request this
@@ -168,6 +181,14 @@ export default async function VenuePage({
                 </p>
               </div>
               <form method="get" className="flex items-center gap-2">
+                {selectedDays.length ? (
+                  <input
+                    type="hidden"
+                    name="days"
+                    value={selectedDays.join(",")}
+                  />
+                ) : null}
+                <input type="hidden" name="month" value={month} />
                 <label htmlFor="availability-day" className="sr-only">
                   Choose a date
                 </label>
@@ -175,7 +196,7 @@ export default async function VenuePage({
                   id="availability-day"
                   type="date"
                   name="day"
-                  value={day}
+                  defaultValue={day}
                   min={today}
                   className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
                 />
@@ -191,6 +212,7 @@ export default async function VenuePage({
               monthKey={month}
               days={summaries}
               activeDay={day}
+              selectedDays={selectedDays}
               today={today}
             />
           </section>
