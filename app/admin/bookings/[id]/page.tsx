@@ -46,8 +46,8 @@ export default async function AdminBookingDetailPage({
         <ArrowLeft className="h-4 w-4" aria-hidden /> Booking requests
       </Link>
       <PageHeader
-        title={booking.reference}
-        description={booking.purpose}
+        title={booking.title || booking.reference}
+        description={`${booking.reference} · ${booking.purpose}`}
         actions={
           <Badge tone={tones[booking.status]}>
             {BOOKING_STATUS_LABELS[booking.status]}
@@ -62,6 +62,19 @@ export default async function AdminBookingDetailPage({
             </h2>
             <DetailList
               items={[
+                { label: "Event title", value: booking.title || booking.purpose },
+                {
+                  label: "Department event ID",
+                  value: booking.department_event_id || "Not provided",
+                },
+                {
+                  label: "Event level",
+                  value: booking.event_level_name || "Not specified",
+                },
+                {
+                  label: "Event type",
+                  value: booking.event_type_name || "Not specified",
+                },
                 {
                   label: "Requester",
                   value: `${booking.requester_name} · ${booking.requester_email}`,

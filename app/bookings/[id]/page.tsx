@@ -59,8 +59,8 @@ export default async function BookingDetailPage({
         <ArrowLeft className="h-4 w-4" aria-hidden /> My bookings
       </Link>
       <PageHeader
-        title={booking.reference}
-        description={booking.purpose}
+        title={booking.title || booking.reference}
+        description={`${booking.reference} · ${booking.purpose}`}
         actions={
           <Badge tone={tones[booking.status]}>
             {BOOKING_STATUS_LABELS[booking.status]}
@@ -100,6 +100,18 @@ export default async function BookingDetailPage({
                 {
                   label: "Date and time",
                   value: `${formatStamp(booking.effective_start)} · ${formatTimeRange(booking.effective_start, booking.effective_end)}`,
+                },
+                {
+                  label: "Department event ID",
+                  value: booking.department_event_id || "Not provided",
+                },
+                {
+                  label: "Event level",
+                  value: booking.event_level_name || "Not specified",
+                },
+                {
+                  label: "Event type",
+                  value: booking.event_type_name || "Not specified",
                 },
                 {
                   label: "Attendees",

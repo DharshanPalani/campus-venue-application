@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth/guards";
 import { COLLEGE } from "@/lib/config";
 import { addDaysKey, todayKey } from "@/lib/time";
 import { listActiveVenues } from "@/services/venue.service";
+import { listBookingEventOptions } from "@/services/booking-event-option.service";
 
 export const metadata: Metadata = { title: "New booking request" };
 
@@ -30,10 +31,11 @@ export default async function NewBookingPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const [user, query, venues] = await Promise.all([
+  const [user, query, venues, eventOptions] = await Promise.all([
     requireUser("/bookings/new"),
     searchParams,
     listActiveVenues(),
+    listBookingEventOptions(),
   ]);
   const today = todayKey(COLLEGE.timeZone);
   const requestedDay = first(query.day);
@@ -74,11 +76,19 @@ export default async function NewBookingPage({
       />
       {venues.length ? (
         <div className="border-y border-slate-200 bg-white px-5 py-6 sm:px-7">
+          {!eventOptions.some((option) => option.kind === "LEVEL" && !option.deleted_at) ||
+          !eventOptions.some((option) => option.kind === "TYPE" && !option.deleted_at) ? (
+            <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              An administrator needs to add at least one active event level and
+              event type before booking requests can be submitted.
+            </p>
+          ) : null}
           <BookingRequestForm
             venues={venues}
             defaultVenueId={defaultVenueId}
             day={day}
             selectedDays={selectedDays}
+            eventOptions={eventOptions}
             startTime={validClock(first(query.start), "09:00")}
             endTime={validClock(first(query.end), "10:00")}
             maxDay={maxDay}

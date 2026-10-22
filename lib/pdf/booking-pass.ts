@@ -295,6 +295,10 @@ function sectionsFor(booking: BookingDetail, timeZone: string): PassSection[] {
           value: humanDuration(durationMinutes(booking.effective_start, booking.effective_end)),
         },
         { label: "Attendees", value: `${booking.attendee_count} (capacity ${booking.venue_capacity})` },
+        { label: "Event title", value: booking.title || booking.purpose },
+        { label: "Department event ID", value: booking.department_event_id || "-" },
+        { label: "Event level", value: booking.event_level_name || "-" },
+        { label: "Event type", value: booking.event_type_name || "-" },
         { label: "Purpose", value: booking.purpose },
       ],
     },
@@ -462,4 +466,3 @@ export async function renderBookingPass(
 
   return pdf.save();
 }
-

@@ -27,7 +27,8 @@ import type {
  */
 export const BOOKING_DETAIL_SELECT = `
   SELECT b.id, b.reference, b.user_id, b.venue_id, b.requested_start, b.requested_end,
-         b.approved_venue_id, b.approved_start, b.approved_end, b.purpose, b.attendee_count,
+         b.approved_venue_id, b.approved_start, b.approved_end,
+         b.title, b.department_event_id, b.event_level_id, b.event_type_id, b.purpose, b.attendee_count,
          b.department, b.contact_name, b.contact_email, b.contact_phone, b.requirements,
          b.notes, b.status, b.decision_reason, b.reviewed_by, b.reviewed_at, b.approved_at,
          b.rejected_at, b.cancelled_at, b.cancelled_by, b.created_at, b.updated_at,
@@ -36,6 +37,7 @@ export const BOOKING_DETAIL_SELECT = `
          COALESCE(b.approved_end, b.requested_end) AS effective_end,
          v.name AS venue_name, v.slug AS venue_slug, v.location AS venue_location,
          v.capacity AS venue_capacity, v.image_url AS venue_image_url,
+         event_level.name AS event_level_name, event_type.name AS event_type_name,
          u.full_name AS requester_name, u.email AS requester_email,
          u.department AS requester_department,
          r.full_name AS reviewed_by_name,
@@ -47,13 +49,19 @@ export const BOOKING_DETAIL_SELECT = `
   FROM bookings b
   JOIN venue_overview v ON v.id = COALESCE(b.approved_venue_id, b.venue_id)
   JOIN users u ON u.id = b.user_id
-  LEFT JOIN users r ON r.id = b.reviewed_by`;
+  LEFT JOIN users r ON r.id = b.reviewed_by
+  LEFT JOIN booking_event_options event_level ON event_level.id = b.event_level_id
+  LEFT JOIN booking_event_options event_type ON event_type.id = b.event_type_id`;
 
 /** Columns a service is allowed to change through `update`. */
 const PATCHABLE_COLUMNS = new Set([
   "venue_id",
   "requested_start",
   "requested_end",
+  "title",
+  "department_event_id",
+  "event_level_id",
+  "event_type_id",
   "purpose",
   "attendee_count",
   "department",
@@ -83,6 +91,10 @@ export interface CreateBookingInput {
   venueId: string;
   start: Date;
   end: Date;
+  title: string;
+  departmentEventId: string;
+  eventLevelId: string;
+  eventTypeId: string;
   purpose: string;
   attendeeCount: number;
   department: string;
@@ -106,10 +118,11 @@ export const bookingRepository = {
   async create(input: CreateBookingInput, tx: Queryable = db): Promise<Booking> {
     const row = await tx.queryOne<Booking>(
       `INSERT INTO bookings (
-         reference, user_id, venue_id, requested_start, requested_end, purpose,
+         reference, user_id, venue_id, requested_start, requested_end,
+         title, department_event_id, event_level_id, event_type_id, purpose,
          attendee_count, department, contact_name, contact_email, contact_phone,
          requirements, notes, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'PENDING')
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, 'PENDING')
        RETURNING *`,
       [
         input.reference,
@@ -117,6 +130,10 @@ export const bookingRepository = {
         input.venueId,
         input.start,
         input.end,
+        input.title,
+        input.departmentEventId,
+        input.eventLevelId,
+        input.eventTypeId,
         input.purpose,
         input.attendeeCount,
         input.department,
@@ -195,7 +212,8 @@ export const bookingRepository = {
       params.push(`%${filters.search.trim()}%`);
       const p = `$${params.length}`;
       clauses.push(
-        `(b.reference ILIKE ${p} OR b.purpose ILIKE ${p} OR u.full_name ILIKE ${p}
+        `(b.reference ILIKE ${p} OR b.title ILIKE ${p} OR b.department_event_id ILIKE ${p}
+          OR b.purpose ILIKE ${p} OR u.full_name ILIKE ${p}
           OR u.email ILIKE ${p} OR v.name ILIKE ${p} OR b.department ILIKE ${p})`,
       );
     }

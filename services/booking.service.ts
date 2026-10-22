@@ -26,6 +26,7 @@ import {
 import { bookingHistoryRepository } from "@/repositories/booking-history.repository";
 import { bookingRepository } from "@/repositories/booking.repository";
 import { venueRepository } from "@/repositories/venue.repository";
+import { requireBookingEventOption } from "@/services/booking-event-option.service";
 import type {
   BookingChange,
   BookingDetail,
@@ -146,6 +147,10 @@ interface BookingSnapshot {
   venueName: string;
   start: Date;
   end: Date;
+  title: string;
+  departmentEventId: string;
+  eventLevelName: string;
+  eventTypeName: string;
   purpose: string;
   attendeeCount: number;
   department: string;
@@ -161,6 +166,10 @@ function snapshotFromDetail(booking: BookingDetail): BookingSnapshot {
     venueName: booking.venue_name,
     start: booking.effective_start,
     end: booking.effective_end,
+    title: booking.title,
+    departmentEventId: booking.department_event_id,
+    eventLevelName: booking.event_level_name ?? "",
+    eventTypeName: booking.event_type_name ?? "",
     purpose: booking.purpose,
     attendeeCount: booking.attendee_count,
     department: booking.department,
@@ -184,6 +193,10 @@ export function diffBooking(before: BookingSnapshot, after: BookingSnapshot): Bo
   };
 
   push("venue", "Venue", before.venueName, after.venueName);
+  push("title", "Event title", before.title, after.title);
+  push("department_event_id", "Department event ID", before.departmentEventId, after.departmentEventId);
+  push("event_level", "Event level", before.eventLevelName || "—", after.eventLevelName || "—");
+  push("event_type", "Event type", before.eventTypeName || "—", after.eventTypeName || "—");
   push(
     "time",
     "Date & time",
@@ -242,6 +255,10 @@ function assertCapacity(attendees: number, venue: Pick<VenueWithImage, "capacity
 /** Form fields as database columns (used when patching an existing booking). */
 function detailsColumns(input: BookingRequestInput) {
   return {
+    title: input.title,
+    department_event_id: input.departmentEventId,
+    event_level_id: input.eventLevelId,
+    event_type_id: input.eventTypeId,
     purpose: input.purpose,
     attendee_count: input.attendeeCount,
     department: input.department,
@@ -264,10 +281,18 @@ type BookingDetailsInput = Pick<
   | "contactPhone"
   | "requirements"
   | "notes"
+  | "title"
+  | "departmentEventId"
+  | "eventLevelId"
+  | "eventTypeId"
 >;
 
 function detailsFields(input: BookingDetailsInput) {
   return {
+    title: input.title,
+    departmentEventId: input.departmentEventId,
+    eventLevelId: input.eventLevelId,
+    eventTypeId: input.eventTypeId,
     purpose: input.purpose,
     attendeeCount: input.attendeeCount,
     department: input.department,
@@ -297,6 +322,8 @@ export async function createBookings(
 ): Promise<BookingDetail[]> {
   return withTransaction(async (tx) => {
     const venue = await requireVenue(input.venueId, tx);
+    await requireBookingEventOption(input.eventLevelId, "LEVEL", {}, tx);
+    await requireBookingEventOption(input.eventTypeId, "TYPE", {}, tx);
     assertCapacity(input.attendeeCount, venue);
     const created: BookingDetail[] = [];
 
@@ -369,6 +396,12 @@ export async function updateBooking(
     }
 
     const venue = await requireVenue(input.venueId, tx);
+    await requireBookingEventOption(input.eventLevelId, "LEVEL", {
+      allowDeleted: input.eventLevelId === current.event_level_id,
+    }, tx);
+    await requireBookingEventOption(input.eventTypeId, "TYPE", {
+      allowDeleted: input.eventTypeId === current.event_type_id,
+    }, tx);
     const window = toWindow(input.day, input.startTime, input.endTime);
     validateWindow(window, venue, { requireGrid: user.role !== "ADMIN" });
     assertCapacity(input.attendeeCount, venue);

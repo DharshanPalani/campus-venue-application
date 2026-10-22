@@ -84,7 +84,7 @@ export default async function AdminPage() {
               >
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold text-slate-900">
-                    {booking.purpose}
+                    {booking.title || booking.purpose}
                   </span>
                   <span className="mt-1 block text-sm text-slate-600">
                     {booking.venue_name} · {booking.requester_name} ·{" "}

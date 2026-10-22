@@ -11,6 +11,7 @@ import { clockOf, dayKeyOf } from "@/lib/format";
 import { addDaysKey, todayKey } from "@/lib/time";
 import { getBookingForViewer } from "@/services/booking.service";
 import { listActiveVenues } from "@/services/venue.service";
+import { listBookingEventOptions } from "@/services/booking-event-option.service";
 
 export const metadata: Metadata = { title: "Edit booking request" };
 
@@ -29,7 +30,10 @@ export default async function EditBookingPage({
   }
   const { booking } = record;
   if (!canManageBooking(user, booking)) redirect(`/bookings/${booking.id}`);
-  const venues = await listActiveVenues();
+  const [venues, eventOptions] = await Promise.all([
+    listActiveVenues(),
+    listBookingEventOptions(true),
+  ]);
   const today = todayKey(COLLEGE.timeZone);
 
   return (
@@ -48,6 +52,7 @@ export default async function EditBookingPage({
           venues={venues}
           defaultVenueId={booking.effective_venue_id}
           day={dayKeyOf(booking.effective_start)}
+          eventOptions={eventOptions}
           startTime={clockOf(booking.effective_start)}
           endTime={clockOf(booking.effective_end)}
           maxDay={addDaysKey(today, 120)}
@@ -58,6 +63,10 @@ export default async function EditBookingPage({
             phone: booking.contact_phone,
           }}
           initial={{
+            title: booking.title,
+            departmentEventId: booking.department_event_id,
+            eventLevelId: booking.event_level_id ?? "",
+            eventTypeId: booking.event_type_id ?? "",
             purpose: booking.purpose,
             attendeeCount: booking.attendee_count,
             department: booking.department,

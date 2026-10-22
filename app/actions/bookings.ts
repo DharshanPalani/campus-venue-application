@@ -15,6 +15,10 @@ import { assertAdmin } from "@/lib/auth/guards";
 import { getCurrentUser } from "@/lib/auth/session";
 import { toActionResult } from "@/lib/errors";
 import {
+  createBookingEventOption,
+  setBookingEventOptionActive,
+} from "@/services/booking-event-option.service";
+import {
   cancelBooking,
   createBookings,
   decideBooking,
@@ -28,7 +32,11 @@ import {
   bookingDecisionSchema,
   bookingRequestSchema,
 } from "@/validations/booking";
-import { parseFormData } from "@/validations/common";
+import { parseFormData, parseInput } from "@/validations/common";
+import {
+  bookingEventOptionSchema,
+  bookingEventOptionStatusSchema,
+} from "@/validations/booking-event-option";
 
 function revalidateBookingSurfaces(bookingId?: string): void {
   revalidatePath("/bookings");
@@ -39,6 +47,47 @@ function revalidateBookingSurfaces(bookingId?: string): void {
     revalidatePath(`/bookings/${bookingId}`);
     revalidatePath(`/admin/bookings/${bookingId}`);
   }
+}
+
+export async function createBookingEventOptionAction(
+  _previous: ActionResult,
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return fail(SIGNED_OUT_MESSAGE);
+    assertAdmin(user);
+
+    const input = parseFormData(bookingEventOptionSchema, formData);
+    await createBookingEventOption(input);
+    revalidatePath("/admin/event-options");
+    revalidatePath("/bookings/new");
+  } catch (error) {
+    return toActionResult(error);
+  }
+
+  return ok("The event option has been created.");
+}
+
+export async function setBookingEventOptionActiveAction(
+  id: string,
+  isActive: boolean,
+): Promise<ActionResult> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return fail(SIGNED_OUT_MESSAGE);
+    assertAdmin(user);
+
+    const input = parseInput(bookingEventOptionStatusSchema, { id, isActive });
+    await setBookingEventOptionActive(input.id, input.isActive);
+    revalidatePath("/admin/event-options");
+    revalidatePath("/bookings/new");
+    revalidatePath("/admin/bookings");
+  } catch (error) {
+    return toActionResult(error);
+  }
+
+  return ok(isActive ? "The event option has been restored." : "The event option has been deactivated.");
 }
 
 export async function createBookingAction(

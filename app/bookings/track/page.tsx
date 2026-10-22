@@ -90,6 +90,19 @@ export default async function TrackBookingPage({
             <DetailList
               items={[
                 { label: "Venue", value: booking.venue_name },
+                { label: "Event title", value: booking.title || booking.purpose },
+                {
+                  label: "Department event ID",
+                  value: booking.department_event_id || "Not provided",
+                },
+                {
+                  label: "Event level",
+                  value: booking.event_level_name || "Not specified",
+                },
+                {
+                  label: "Event type",
+                  value: booking.event_type_name || "Not specified",
+                },
                 { label: "Purpose", value: booking.purpose },
                 {
                   label: "Date and time",

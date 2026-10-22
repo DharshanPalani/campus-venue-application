@@ -4,6 +4,10 @@ import { clockField, dayKeyField, emailField, optionalText, phoneField, shortTex
 
 const bookingDetailsSchema = z.object({
   venueId: z.string().uuid("Choose a venue."),
+  title: shortText("Event title", 200),
+  departmentEventId: shortText("Department event ID", 120),
+  eventLevelId: z.string().uuid("Choose an event level."),
+  eventTypeId: z.string().uuid("Choose an event type."),
   purpose: z
     .string()
     .trim()

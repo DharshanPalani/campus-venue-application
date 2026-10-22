@@ -131,6 +131,16 @@ export interface VenueWithImage extends Venue {
   image_alt: string;
 }
 
+export type BookingEventOptionKind = "LEVEL" | "TYPE";
+
+export interface BookingEventOption {
+  id: string;
+  kind: BookingEventOptionKind;
+  name: string;
+  deleted_at: Date | null;
+  created_at: Date;
+}
+
 export interface Booking {
   id: string;
   reference: string;
@@ -141,6 +151,10 @@ export interface Booking {
   approved_venue_id: string | null;
   approved_start: Date | null;
   approved_end: Date | null;
+  title: string;
+  department_event_id: string;
+  event_level_id: string | null;
+  event_type_id: string | null;
   purpose: string;
   attendee_count: number;
   department: string;
@@ -177,6 +191,8 @@ export interface BookingDetail extends Booking {
   reviewed_by_name: string | null;
   history_count: number;
   updated_by_admin: boolean;
+  event_level_name: string | null;
+  event_type_name: string | null;
 }
 
 export interface BookingHistoryEntry {

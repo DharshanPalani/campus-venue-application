@@ -114,8 +114,19 @@ export default async function AdminBookingsPage({
                     </Badge>
                   </div>
                   <p className="mt-1 text-sm font-medium text-slate-800">
-                    {booking.purpose}
+                    {booking.title || booking.purpose}
                   </p>
+                  {booking.department_event_id ? (
+                    <p className="mt-1 text-xs text-slate-500">
+                      Event ID: {booking.department_event_id}
+                      {booking.event_level_name
+                        ? ` · ${booking.event_level_name}`
+                        : ""}
+                      {booking.event_type_name
+                        ? ` · ${booking.event_type_name}`
+                        : ""}
+                    </p>
+                  ) : null}
                   <p className="mt-1 text-sm text-slate-600">
                     {booking.venue_name} ·{" "}
                     {formatStamp(booking.effective_start)} ·{" "}

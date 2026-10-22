@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, CalendarClock, LayoutDashboard, Users } from "lucide-react";
+import { Building2, CalendarClock, LayoutDashboard, ListChecks, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,7 @@ const TABS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
   { href: "/admin/bookings", label: "Booking requests", icon: CalendarClock },
   { href: "/admin/venues", label: "Venues", icon: Building2 },
+  { href: "/admin/event-options", label: "Event options", icon: ListChecks },
   { href: "/admin/users", label: "Users", icon: Users },
 ];
 

@@ -9,10 +9,11 @@ import {
 } from "@/app/actions/bookings";
 import { BookingScheduleFields } from "@/components/booking/booking-schedule-fields";
 import { buttonClass } from "@/components/ui/button";
-import { Field, FormAlert, Input, Textarea } from "@/components/ui/fields";
+import { Field, FormAlert, Input, Select, Textarea } from "@/components/ui/fields";
 import { SubmitButton } from "@/components/ui/submit-button";
 import type {
   ActionResult,
+  BookingEventOption,
   BookingDetail,
   VenueWithImage,
 } from "@/types/domain";
@@ -28,6 +29,10 @@ type BookingInitialValues = {
   contactName: string;
   contactEmail: string;
   contactPhone: string;
+  title: string;
+  departmentEventId: string;
+  eventLevelId: string;
+  eventTypeId: string;
   requirements: string;
   notes: string;
 };
@@ -37,6 +42,7 @@ export function BookingRequestForm({
   defaultVenueId,
   day,
   selectedDays = [],
+  eventOptions,
   startTime,
   endTime,
   profile,
@@ -49,6 +55,7 @@ export function BookingRequestForm({
   defaultVenueId: string;
   day: string;
   selectedDays?: string[];
+  eventOptions: BookingEventOption[];
   startTime: string;
   endTime: string;
   profile: {
@@ -153,6 +160,73 @@ export function BookingRequestForm({
         <h2 className="border-b border-slate-200 pb-2 text-sm font-semibold uppercase tracking-wide text-slate-700">
           Event details
         </h2>
+        <Field name="title" label="Event title" required error={errors?.title}>
+          <Input
+            id="title"
+            name="title"
+            defaultValue={initial?.title}
+            required
+            maxLength={200}
+            error={errors?.title}
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            name="departmentEventId"
+            label="Department event ID"
+            required
+            error={errors?.departmentEventId}
+          >
+            <Input
+              id="departmentEventId"
+              name="departmentEventId"
+              placeholder="Enter the department's event ID"
+              defaultValue={initial?.departmentEventId}
+              required
+              maxLength={120}
+              error={errors?.departmentEventId}
+            />
+          </Field>
+          {(["LEVEL", "TYPE"] as const).map((kind) => {
+            const fieldName =
+              kind === "LEVEL" ? "eventLevelId" : "eventTypeId";
+            const label = kind === "LEVEL" ? "Event level" : "Event type";
+            const currentValue =
+              kind === "LEVEL" ? initial?.eventLevelId : initial?.eventTypeId;
+            const options = eventOptions.filter(
+              (option) => option.kind === kind,
+            );
+            return (
+              <Field
+                key={kind}
+                name={fieldName}
+                label={label}
+                required
+                error={errors?.[fieldName]}
+              >
+                <Select
+                  id={fieldName}
+                  name={fieldName}
+                  defaultValue={currentValue ?? ""}
+                  required
+                  error={errors?.[fieldName]}
+                >
+                  <option value="">Choose {label.toLowerCase()}</option>
+                  {options.map((option) => (
+                    <option
+                      key={option.id}
+                      value={option.id}
+                      disabled={Boolean(option.deleted_at) && option.id !== currentValue}
+                    >
+                      {option.name}
+                      {option.deleted_at ? " (inactive)" : ""}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            );
+          })}
+        </div>
         <Field name="purpose" label="Purpose" required error={errors?.purpose}>
           <Input
             id="purpose"

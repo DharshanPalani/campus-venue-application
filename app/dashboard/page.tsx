@@ -84,7 +84,7 @@ export default async function DashboardPage() {
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-slate-900">
-                    {booking.purpose}
+                    {booking.title || booking.purpose}
                   </p>
                   <p className="mt-1 text-sm text-slate-600">
                     {booking.venue_name} ·{" "}
