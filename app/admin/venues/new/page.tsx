@@ -11,6 +11,8 @@ export default function NewAdminVenuePage() {
       <PageHeader
         title="Add venue"
         description="Create a space that campus users can discover and request."
+        backHref="/admin/venues"
+        backLabel="Venues"
         breadcrumbs={[{ href: "/admin/venues", label: "Venues" }]}
       />
       <div className="max-w-3xl border-y border-slate-200 bg-white py-6">

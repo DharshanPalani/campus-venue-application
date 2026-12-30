@@ -62,6 +62,8 @@ export default async function AdminBookingsPage({
       <PageHeader
         title="Booking requests"
         description="Review new requests and monitor confirmed campus bookings."
+        backHref="/admin"
+        backLabel="Admin"
       />
       <form
         method="get"

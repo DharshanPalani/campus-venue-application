@@ -41,6 +41,8 @@ export default async function EditBookingPage({
       <PageHeader
         title="Edit booking request"
         description="Update the request details. Availability and booking rules will be checked again when you save."
+        backHref={`/bookings/${booking.id}`}
+        backLabel="Booking"
         breadcrumbs={[
           { href: `/bookings/${booking.id}`, label: booking.reference },
         ]}

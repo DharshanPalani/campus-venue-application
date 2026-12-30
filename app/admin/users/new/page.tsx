@@ -12,6 +12,8 @@ export default function NewAdminUserPage() {
       <PageHeader
         title="Add user"
         description="Create a campus account and set its access role."
+        backHref="/admin/users"
+        backLabel="Users"
         breadcrumbs={[{ href: "/admin/users", label: "Users" }]}
       />
       <div className="max-w-3xl border-y border-slate-200 bg-white py-6">

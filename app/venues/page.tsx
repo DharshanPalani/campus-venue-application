@@ -58,6 +58,8 @@ export default async function VenuesPage({
       <PageHeader
         title="Find a campus venue"
         description="Compare capacity, facilities, and location, then check the calendar for a time that works."
+        backHref="/dashboard"
+        backLabel="Dashboard"
       />
       <section
         className="border-y border-slate-200 py-5"

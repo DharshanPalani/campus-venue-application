@@ -70,6 +70,8 @@ export default async function BookingsPage({
       <PageHeader
         title="My bookings"
         description="Review requests, decisions, and booking passes."
+        backHref="/dashboard"
+        backLabel="Dashboard"
       />
       <form
         method="get"

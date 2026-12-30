@@ -1,24 +1,14 @@
 import Link from "next/link";
 import {
-  CalendarCheck,
   CalendarDays,
   LayoutDashboard,
-  Search,
   ShieldCheck,
-  Ticket,
 } from "lucide-react";
 
 import { logoutAction } from "@/app/actions/auth";
 import { getCurrentUser } from "@/lib/auth/session";
 import { COLLEGE } from "@/lib/config";
 import { initials } from "@/lib/utils";
-
-const NAV = [
-  { href: "/venues", label: "Browse venues", icon: Search },
-  { href: "/bookings/new", label: "New request", icon: CalendarCheck },
-  { href: "/bookings", label: "My bookings", icon: CalendarDays },
-  { href: "/bookings/track", label: "Track a pass", icon: Ticket },
-];
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
@@ -39,37 +29,6 @@ export async function SiteHeader() {
             </span>
           </span>
         </Link>
-
-        {user ? (
-          <nav
-            aria-label="Main navigation"
-            className="order-3 -mx-1 flex w-full items-center justify-between gap-1 pt-1 sm:order-none sm:mx-0 sm:w-auto sm:flex-1 sm:justify-center sm:overflow-x-auto sm:pt-0"
-          >
-            {NAV.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-label={item.label}
-                title={item.label}
-                className="inline-flex h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:h-10 sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm sm:font-medium"
-              >
-                <item.icon className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden />
-                <span className="hidden sm:inline">{item.label}</span>
-              </Link>
-            ))}
-            {user.role === "ADMIN" ? (
-              <Link
-                href="/admin"
-                aria-label="Admin"
-                title="Admin"
-                className="inline-flex h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-brand-700 transition-colors hover:bg-brand-50 sm:h-10 sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm sm:font-medium"
-              >
-                <ShieldCheck className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden />
-                <span className="hidden sm:inline">Admin</span>
-              </Link>
-            ) : null}
-          </nav>
-        ) : null}
 
         {user ? (
           <div className="ml-auto sm:ml-0">

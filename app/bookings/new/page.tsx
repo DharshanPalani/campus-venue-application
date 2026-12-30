@@ -60,18 +60,18 @@ export default async function NewBookingPage({
     ),
   ].sort();
   const requestedVenue = first(query.venue);
-  const defaultVenueId =
-    venues.find(
-      (venue) => venue.slug === requestedVenue || venue.id === requestedVenue,
-    )?.id ??
-    venues[0]?.id ??
-    "";
+  const selectedVenue = venues.find(
+    (venue) => venue.slug === requestedVenue || venue.id === requestedVenue,
+  );
+  const defaultVenueId = selectedVenue?.id ?? venues[0]?.id ?? "";
 
   return (
     <PageShell size="narrow">
       <PageHeader
         title="Request a venue"
         description="Tell us what you’re planning. Your request will be sent to the campus venue team for review."
+        backHref={selectedVenue ? `/venues/${selectedVenue.slug}` : "/dashboard"}
+        backLabel={selectedVenue ? "Venue details" : "Dashboard"}
         breadcrumbs={[{ href: "/venues", label: "Browse venues" }]}
       />
       {venues.length ? (

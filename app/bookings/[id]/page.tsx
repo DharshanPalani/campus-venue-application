@@ -61,6 +61,8 @@ export default async function BookingDetailPage({
       <PageHeader
         title={booking.title || booking.reference}
         description={`${booking.reference} · ${booking.purpose}`}
+        backHref="/bookings"
+        backLabel="My bookings"
         actions={
           <Badge tone={tones[booking.status]}>
             {BOOKING_STATUS_LABELS[booking.status]}

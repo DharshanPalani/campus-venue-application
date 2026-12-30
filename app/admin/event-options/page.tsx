@@ -13,6 +13,8 @@ export default async function AdminBookingEventOptionsPage() {
     <>
       <PageHeader
         title="Event options"
+        backHref="/admin"
+        backLabel="Admin"
       />
       <BookingEventOptionManager options={options} />
     </>

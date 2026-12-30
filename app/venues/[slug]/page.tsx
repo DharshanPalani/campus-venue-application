@@ -117,6 +117,8 @@ export default async function VenuePage({
           <PageHeader
             title={venue.name}
             description={venue.description}
+            backHref="/venues"
+            backLabel="Browse venues"
             className="mt-2"
             actions={
               venue.is_active ? (

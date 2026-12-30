@@ -54,6 +54,8 @@ export default async function AdminUsersPage({
     <>
       <PageHeader
         title="Users"
+        backHref="/admin"
+        backLabel="Admin"
         actions={
           <Link href="/admin/users/new" className={buttonClass()}>
             <Plus className="h-4 w-4" aria-hidden /> Add user

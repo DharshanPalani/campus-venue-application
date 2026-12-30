@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 
+import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /** Standard page width and gutters. */
@@ -26,6 +28,8 @@ export function PageShell({
 export function PageHeader({
   title,
   description,
+  backHref,
+  backLabel = "Back",
   breadcrumbs,
   actions,
   children,
@@ -33,6 +37,8 @@ export function PageHeader({
 }: {
   title: ReactNode;
   description?: ReactNode;
+  backHref?: string;
+  backLabel?: string;
   breadcrumbs?: Array<{ href: string; label: string }>;
   actions?: ReactNode;
   children?: ReactNode;
@@ -40,6 +46,18 @@ export function PageHeader({
 }) {
   return (
     <div className={cn("mb-6", className)}>
+      {backHref ? (
+        <Link
+          href={backHref}
+          className={buttonClass({
+            variant: "outline",
+            size: "sm",
+            className: "mb-3",
+          })}
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden /> {backLabel}
+        </Link>
+      ) : null}
       {breadcrumbs?.length ? (
         <nav className="mb-2 flex flex-wrap items-center gap-1 text-xs text-slate-500">
           {breadcrumbs.map((crumb, index) => (

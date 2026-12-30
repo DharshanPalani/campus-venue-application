@@ -44,6 +44,8 @@ export default async function TrackBookingPage({
     <PageShell size="narrow">
       <PageHeader
         title="Track a booking pass"
+        backHref="/dashboard"
+        backLabel="Dashboard"
       />
       <Card className="p-4 sm:p-5">
         <form

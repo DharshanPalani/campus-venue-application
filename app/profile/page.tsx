@@ -16,6 +16,8 @@ export default async function ProfilePage() {
       <PageHeader
         title="Profile & password"
         description="Keep your contact details current so the venue team can reach you."
+        backHref="/dashboard"
+        backLabel="Dashboard"
       />
       <div className="space-y-6">
         <Card>

@@ -27,6 +27,8 @@ export default async function EditAdminUserPage({
       <PageHeader
         title={user.full_name}
         description="Update account access and credentials."
+        backHref="/admin/users"
+        backLabel="Users"
         breadcrumbs={[{ href: "/admin/users", label: "Users" }]}
       />
       <div className="grid max-w-5xl gap-6 lg:grid-cols-[1.2fr_0.8fr]">

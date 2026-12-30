@@ -19,6 +19,8 @@ export default async function AdminVenuesPage() {
       <PageHeader
         title="Venues"
         description="Review venues and update their bookable status."
+        backHref="/admin"
+        backLabel="Admin"
         actions={
           <Link href="/admin/venues/new" className={buttonClass()}>
             <Plus className="h-4 w-4" aria-hidden /> Add venue

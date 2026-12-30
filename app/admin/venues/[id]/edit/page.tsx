@@ -25,6 +25,8 @@ export default async function EditAdminVenuePage({
       <PageHeader
         title={`Edit ${venue.name}`}
         description="Changes to opening hours are checked against approved bookings."
+        backHref="/admin/venues"
+        backLabel="Venues"
         breadcrumbs={[{ href: "/admin/venues", label: "Venues" }]}
       />
       <div className="max-w-3xl border-y border-slate-200 bg-white py-6">
