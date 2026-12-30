@@ -6,6 +6,7 @@ import { Field, Input } from "@/components/ui/fields";
 import type { BookingCreateInput } from "@/validations/booking";
 
 type ScheduleEntry = BookingCreateInput["schedule"][number];
+type BookingTimes = Pick<ScheduleEntry, "startTime" | "endTime">;
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -74,37 +75,52 @@ export function BookingScheduleFields({
       endTime,
     })),
   );
+  const [defaultTimes, setDefaultTimes] = useState<BookingTimes>({
+    startTime,
+    endTime,
+  });
+  const [customDays, setCustomDays] = useState<Set<string>>(new Set());
   const { days, firstWeekday } = monthDays(month);
   const selectedDaySet = new Set(entries.map((entry) => entry.day));
   const sortedEntries = [...entries].sort((left, right) =>
     left.day.localeCompare(right.day),
   );
-  const firstSelected = sortedEntries[0];
   const minimumMonth = monthKey(day);
   const maximumMonth = monthKey(maxDay);
 
   function toggleDay(selectedDay: string) {
-    setEntries((current) => {
-      const existing = current.find((entry) => entry.day === selectedDay);
-      if (existing) return current.filter((entry) => entry.day !== selectedDay);
+    if (selectedDaySet.has(selectedDay)) {
+      setCustomDays((daysWithCustomTimes) => {
+        const next = new Set(daysWithCustomTimes);
+        next.delete(selectedDay);
+        return next;
+      });
+      setEntries((current) =>
+        current.filter((entry) => entry.day !== selectedDay),
+      );
+      return;
+    }
 
-      const inheritedTimes = current[0] ?? {
+    setEntries((current) => [
+      ...current,
+      {
         day: selectedDay,
-        startTime,
-        endTime,
-      };
-      return [
-        ...current,
-        {
-          day: selectedDay,
-          startTime: inheritedTimes.startTime,
-          endTime: inheritedTimes.endTime,
-        },
-      ];
-    });
+        ...defaultTimes,
+      },
+    ]);
+  }
+
+  function updateDefaultTimes(update: Partial<BookingTimes>) {
+    setDefaultTimes((current) => ({ ...current, ...update }));
+    setEntries((current) =>
+      current.map((entry) =>
+        customDays.has(entry.day) ? entry : { ...entry, ...update },
+      ),
+    );
   }
 
   function updateEntry(dayToUpdate: string, update: Partial<ScheduleEntry>) {
+    setCustomDays((current) => new Set(current).add(dayToUpdate));
     setEntries((current) =>
       current.map((entry) =>
         entry.day === dayToUpdate ? { ...entry, ...update } : entry,
@@ -112,13 +128,16 @@ export function BookingScheduleFields({
     );
   }
 
-  function applyFirstTimeToAll() {
-    if (!firstSelected) return;
+  function resetEntry(dayToReset: string) {
+    setCustomDays((current) => {
+      const next = new Set(current);
+      next.delete(dayToReset);
+      return next;
+    });
     setEntries((current) =>
       current.map((entry) => ({
         ...entry,
-        startTime: firstSelected.startTime,
-        endTime: firstSelected.endTime,
+        ...(entry.day === dayToReset ? defaultTimes : {}),
       })),
     );
   }
@@ -133,13 +152,6 @@ export function BookingScheduleFields({
 
   return (
     <section className="space-y-4">
-      <h2 className="border-b border-slate-200 pb-2 text-sm font-semibold uppercase tracking-wide text-slate-700">
-        Dates and times
-      </h2>
-      <p className="text-sm text-slate-600">
-        Select any dates you need. You can choose dates in any combination,
-        including non-consecutive days and weekends.
-      </p>
       <input
         type="hidden"
         name="schedule"
@@ -218,64 +230,117 @@ export function BookingScheduleFields({
         </div>
       </div>
 
+      <div className="rounded-xl border border-brand-200 bg-brand-50/60 p-4">
+        <div className="mb-3">
+          <h3 className="text-sm font-semibold text-slate-900">
+            Default time for every date
+          </h3>
+          <p className="mt-1 text-xs text-slate-600">
+            Changes here update all dates unless you customize a date below.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field name="defaultStartTime" label="Starts" required>
+            <Input
+              id="defaultStartTime"
+              type="time"
+              value={defaultTimes.startTime}
+              required
+              onChange={(event) =>
+                updateDefaultTimes({ startTime: event.currentTarget.value })
+              }
+            />
+          </Field>
+          <Field name="defaultEndTime" label="Ends" required>
+            <Input
+              id="defaultEndTime"
+              type="time"
+              value={defaultTimes.endTime}
+              required
+              onChange={(event) =>
+                updateDefaultTimes({ endTime: event.currentTarget.value })
+              }
+            />
+          </Field>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-medium text-slate-700">
           {entries.length} date{entries.length === 1 ? "" : "s"} selected
         </p>
-        <button
-          type="button"
-          onClick={applyFirstTimeToAll}
-          disabled={entries.length < 2}
-          className="text-xs font-semibold text-brand-700 hover:text-brand-800 disabled:cursor-not-allowed disabled:text-slate-400"
-        >
-          Apply first selected time to all
-        </button>
       </div>
 
       {sortedEntries.length ? (
-        <div className="divide-y divide-slate-200 rounded-lg border border-slate-200">
+        <div className="grid gap-3 sm:grid-cols-2">
           {sortedEntries.map((entry) => (
             <div
               key={entry.day}
-              className="grid gap-3 px-4 py-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
+              className="rounded-xl border border-slate-200 bg-white p-4"
             >
-              <p className="pb-2 text-sm font-medium text-slate-800">
-                {formatDay(entry.day)}
-              </p>
-              <Field name={`start-${entry.day}`} label="Starts" required>
-                <Input
-                  id={`start-${entry.day}`}
-                  type="time"
-                  value={entry.startTime}
-                  required
-                  onChange={(event) =>
-                    updateEntry(entry.day, {
-                      startTime: event.currentTarget.value,
-                    })
-                  }
-                />
-              </Field>
-              <Field name={`end-${entry.day}`} label="Ends" required>
-                <Input
-                  id={`end-${entry.day}`}
-                  type="time"
-                  value={entry.endTime}
-                  required
-                  onChange={(event) =>
-                    updateEntry(entry.day, {
-                      endTime: event.currentTarget.value,
-                    })
-                  }
-                />
-              </Field>
-              <button
-                type="button"
-                onClick={() => toggleDay(entry.day)}
-                aria-label={`Remove ${formatDay(entry.day)}`}
-                className="pb-2 text-sm font-medium text-rose-700 hover:text-rose-800"
-              >
-                Remove
-              </button>
+              <div className="mb-3 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    {formatDay(entry.day)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {customDays.has(entry.day)
+                      ? "Custom time"
+                      : "Using default time"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleDay(entry.day)}
+                  aria-label={`Remove ${formatDay(entry.day)}`}
+                  className="text-sm font-medium text-rose-700 hover:text-rose-800"
+                >
+                  Remove
+                </button>
+              </div>
+              {customDays.has(entry.day) ? (
+                <div className="space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field name={`start-${entry.day}`} label="Starts" required>
+                      <Input
+                        id={`start-${entry.day}`}
+                        type="time"
+                        value={entry.startTime}
+                        required
+                        onChange={(event) =>
+                          updateEntry(entry.day, {
+                            startTime: event.currentTarget.value,
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field name={`end-${entry.day}`} label="Ends" required>
+                      <Input
+                        id={`end-${entry.day}`}
+                        type="time"
+                        value={entry.endTime}
+                        required
+                        onChange={(event) =>
+                          updateEntry(entry.day, {
+                            endTime: event.currentTarget.value,
+                          })
+                        }
+                      />
+                    </Field>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => resetEntry(entry.day)}
+                    className="text-xs font-semibold text-brand-700 hover:text-brand-800"
+                  >
+                    Use default time
+                  </button>
+                </div>
+              ) : (
+                <p className="text-sm text-slate-700">
+                  {entry.startTime} – {entry.endTime}
+                </p>
+              )}
             </div>
           ))}
         </div>
@@ -284,10 +349,6 @@ export function BookingScheduleFields({
           Select one or more dates on the calendar to continue.
         </p>
       )}
-      <p className="text-xs text-slate-500">
-        Each selected date is submitted as its own request. Dates inherit the
-        first selected date’s times; you can adjust each date individually.
-      </p>
     </section>
   );
 }
