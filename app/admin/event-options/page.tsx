@@ -13,7 +13,6 @@ export default async function AdminBookingEventOptionsPage() {
     <>
       <PageHeader
         title="Event options"
-        description="Manage the event levels and event types requesters can select. Deactivation preserves historical bookings."
       />
       <BookingEventOptionManager options={options} />
     </>

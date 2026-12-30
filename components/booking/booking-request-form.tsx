@@ -45,10 +45,11 @@ type BookingInitialValues = {
 };
 
 const BOOKING_STEPS = [
-  "Choose a venue",
-  "Dates and times",
-  "Event details",
-  "Contact details",
+  "Venue",
+  "Dates",
+  "Times",
+  "Event",
+  "Contact",
 ] as const;
 
 export function BookingRequestForm({
@@ -95,14 +96,14 @@ export function BookingRequestForm({
     ? errors.venueId
       ? 0
       : errors.schedule
-        ? 1
+        ? 2
         : errors.contactName ||
             errors.contactEmail ||
             errors.contactPhone ||
             errors.requirements ||
             errors.notes
-          ? 3
-          : 2
+          ? 4
+          : 3
     : null;
 
   useEffect(() => {
@@ -150,10 +151,7 @@ export function BookingRequestForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     if (!isWizard) return;
     const form = event.currentTarget;
-    const scheduleStep = form.querySelector<HTMLElement>(
-      '[data-booking-step="1"]',
-    );
-    if (scheduleStep && getScheduleLength(form) === 0) {
+    if (getScheduleLength(form) === 0) {
       event.preventDefault();
       setStep(1);
       setStepError("Select at least one date to continue.");
@@ -217,7 +215,7 @@ export function BookingRequestForm({
         <nav aria-label="Booking steps" className="relative">
           <div
             aria-hidden
-            className="absolute left-[12.5%] right-[12.5%] top-4 h-0.5 bg-slate-200"
+            className="absolute left-[10%] right-[10%] top-4 h-0.5 bg-slate-200"
           >
             <span
               className="block h-full bg-brand-600 transition-[width]"
@@ -226,7 +224,7 @@ export function BookingRequestForm({
               }}
             />
           </div>
-          <ol className="relative grid grid-cols-4 gap-1">
+          <ol className="relative grid grid-cols-5 gap-1">
             {BOOKING_STEPS.map((label, index) => (
               <li key={label}>
                 <button
@@ -342,8 +340,8 @@ export function BookingRequestForm({
       </section>
 
       <section
-        className={`${stepVisibility(1)} space-y-4`}
-        data-booking-step="1"
+        className={`${stepVisibility(step >= 2 ? 2 : 1)} space-y-4`}
+        data-booking-step={step >= 2 ? "2" : "1"}
       >
         {isWizard && selectedVenue ? (
           <div className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
@@ -409,6 +407,7 @@ export function BookingRequestForm({
           </div>
         ) : (
           <BookingScheduleFields
+            mode={step >= 2 ? "times" : "dates"}
             day={day}
             selectedDays={selectedDays}
             startTime={startTime}
@@ -417,15 +416,18 @@ export function BookingRequestForm({
             error={errors?.schedule ?? stepError}
           />
         )}
-        <p className="text-xs text-slate-500">
-          Requests need 30 minutes’ notice and can be made up to 120 days ahead.
-          Final availability is confirmed when each request is reviewed.
-        </p>
+        {(!isWizard || step === 1) ? (
+          <p className="text-xs text-slate-500">
+            Requests need 30 minutes’ notice and can be made up to 120 days
+            ahead. Final availability is confirmed when each request is
+            reviewed.
+          </p>
+        ) : null}
       </section>
 
       <section
-        className={`${stepVisibility(2)} space-y-4`}
-        data-booking-step="2"
+        className={`${stepVisibility(3)} space-y-4`}
+        data-booking-step="3"
       >
         <h2 className="border-b border-slate-200 pb-2 text-sm font-semibold uppercase tracking-wide text-slate-700">
           Event details
@@ -545,8 +547,8 @@ export function BookingRequestForm({
       </section>
 
       <section
-        className={`${stepVisibility(3)} space-y-4`}
-        data-booking-step="3"
+        className={`${stepVisibility(4)} space-y-4`}
+        data-booking-step="4"
       >
         <h2 className="border-b border-slate-200 pb-2 text-sm font-semibold uppercase tracking-wide text-slate-700">
           Contact person
@@ -601,8 +603,8 @@ export function BookingRequestForm({
       </section>
 
       <section
-        className={`${stepVisibility(3)} space-y-4`}
-        data-booking-step="3"
+        className={`${stepVisibility(4)} space-y-4`}
+        data-booking-step="4"
       >
         <h2 className="border-b border-slate-200 pb-2 text-sm font-semibold uppercase tracking-wide text-slate-700">
           Additional information

@@ -1,13 +1,15 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 
 import {
   createBookingEventOptionAction,
   setBookingEventOptionActiveAction,
 } from "@/app/actions/bookings";
 import { Badge } from "@/components/ui/badge";
-import { buttonClass } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Field, FormAlert, Input, Select } from "@/components/ui/fields";
 import { SubmitButton } from "@/components/ui/submit-button";
 import type { ActionResult, BookingEventOption } from "@/types/domain";
@@ -33,12 +35,6 @@ export function BookingEventOptionManager({
   return (
     <div className="space-y-8">
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold text-slate-900">
-          Add an event level or type
-        </h2>
-        <p className="text-sm text-slate-600">
-          Active options appear in the event booking form.
-        </p>
         <form
           action={formAction}
           className="grid gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[220px_1fr_auto] sm:items-end"
@@ -100,17 +96,24 @@ function OptionList({
   title: string;
   options: BookingEventOption[];
 }) {
+  const sortedOptions = [...options].sort(
+    (a, b) => Number(a.deleted_at !== null) - Number(b.deleted_at !== null),
+  );
+
   return (
     <section>
       <h2 className="mb-3 text-lg font-semibold text-slate-900">{title}</h2>
       {options.length ? (
-        <ul className="divide-y divide-slate-200 border-y border-slate-200">
-          {options.map((option) => (
-            <OptionRow key={option.id} option={option} />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {sortedOptions.map((option) => (
+            <OptionRow
+              key={`${option.id}:${option.deleted_at ? "inactive" : "active"}`}
+              option={option}
+            />
           ))}
-        </ul>
+        </div>
       ) : (
-        <p className="border-y border-slate-200 py-5 text-sm text-slate-500">
+        <p className="rounded-xl border border-slate-200 bg-white px-4 py-5 text-sm text-slate-500">
           No {title.toLowerCase()} have been added.
         </p>
       )}
@@ -119,45 +122,126 @@ function OptionList({
 }
 
 function OptionRow({ option }: { option: BookingEventOption }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
-  const isActive = !option.deleted_at;
+  const [isActive, setIsActive] = useState(option.deleted_at === null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  function toggle() {
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (confirmOpen && !dialog.open) dialog.showModal();
+    else if (!confirmOpen && dialog.open) dialog.close();
+  }, [confirmOpen]);
+
+  function setActive(nextIsActive: boolean) {
     setMessage("");
     startTransition(async () => {
       const result = await setBookingEventOptionActiveAction(
         option.id,
-        !isActive,
+        nextIsActive,
       );
-      if (!result.ok)
+      if (!result.ok) {
         setMessage(result.message ?? "The option could not be updated.");
+      } else {
+        setIsActive(nextIsActive);
+        router.refresh();
+      }
     });
   }
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 py-3">
-      <div className="flex items-center gap-2">
-        <span className="text-sm font-medium text-slate-900">{option.name}</span>
-        <Badge tone={isActive ? "emerald" : "slate"}>
-          {isActive ? "Active" : "Soft deleted"}
-        </Badge>
-      </div>
-      <div className="flex items-center gap-3">
-        {message ? (
-          <span role="alert" className="text-xs text-rose-700">
-            {message}
-          </span>
-        ) : null}
-        <button
-          type="button"
-          onClick={toggle}
-          disabled={pending}
-          className="text-sm font-semibold text-brand-700 hover:text-brand-800 disabled:opacity-50"
-        >
-          {pending ? "Saving…" : isActive ? "Deactivate" : "Restore"}
-        </button>
-      </div>
-    </li>
+    <>
+      <Card
+        className={`flex min-h-36 flex-col justify-between gap-4 border-slate-200 p-4 ${
+          isActive
+            ? "bg-white transition-colors hover:border-slate-300"
+            : "bg-slate-100"
+        }`}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h3
+            className={`min-w-0 break-words font-semibold ${
+              isActive ? "text-slate-900" : "text-slate-500"
+            }`}
+          >
+            {option.name}
+          </h3>
+          <Badge tone={isActive ? "emerald" : "slate"}>
+            {isActive ? "Active" : "Inactive"}
+          </Badge>
+        </div>
+        {message ? <FormAlert>{message}</FormAlert> : null}
+        <div className="flex justify-end border-t border-slate-100 pt-3">
+          {isActive ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setConfirmOpen(true)}
+              disabled={pending}
+            >
+              Manage status
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="success"
+              onClick={() => setActive(true)}
+              disabled={pending}
+            >
+              {pending ? "Restoring…" : "Restore"}
+            </Button>
+          )}
+        </div>
+      </Card>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby={`manage-status-title-${option.id}`}
+        onCancel={(event) => {
+          event.preventDefault();
+          setConfirmOpen(false);
+        }}
+        onClose={() => setConfirmOpen(false)}
+        className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-slate-200 bg-white p-0 shadow-xl backdrop:bg-slate-950/40"
+      >
+        <div className="space-y-5 p-5">
+          <div>
+            <h2
+              id={`manage-status-title-${option.id}`}
+              className="text-lg font-semibold text-slate-900"
+            >
+              Manage status
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">{option.name}</p>
+          </div>
+          <p className="flex items-center gap-2 text-sm text-slate-700">
+            Current status
+            <Badge tone="emerald">Active</Badge>
+          </p>
+          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setConfirmOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              disabled={pending}
+              onClick={() => {
+                setConfirmOpen(false);
+                setActive(false);
+              }}
+            >
+              {pending ? "Deactivating…" : "Deactivate"}
+            </Button>
+          </div>
+        </div>
+      </dialog>
+    </>
   );
 }

@@ -4,7 +4,9 @@ import { SearchCheck } from "lucide-react";
 
 import { PageHeader, PageShell } from "@/components/layout/shell";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardBody, DetailList } from "@/components/ui/card";
+import { Field, FormAlert, Input } from "@/components/ui/fields";
 import { BOOKING_STATUS_LABELS, type BookingDetail } from "@/types/domain";
 import { formatStamp, formatTimeRange } from "@/lib/format";
 import { findBookingByReference } from "@/services/booking.service";
@@ -42,35 +44,32 @@ export default async function TrackBookingPage({
     <PageShell size="narrow">
       <PageHeader
         title="Track a booking pass"
-        description="Enter the reference number shown on your request confirmation."
       />
-      <form
-        method="get"
-        className="flex flex-col gap-3 border-y border-slate-200 bg-white py-5 sm:flex-row"
-      >
-        <label htmlFor="reference" className="sr-only">
-          Booking reference
-        </label>
-        <input
-          id="reference"
-          name="reference"
-          defaultValue={reference}
-          placeholder="BK-2026-00042"
-          autoComplete="off"
-          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase"
-        />
-        <button className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">
-          <SearchCheck className="h-4 w-4" aria-hidden /> Check reference
-        </button>
-      </form>
-      {error ? (
-        <p
-          role="alert"
-          className="mt-5 border-l-4 border-rose-500 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+      <Card className="p-4 sm:p-5">
+        <form
+          method="get"
+          className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
         >
-          {error}
-        </p>
-      ) : null}
+          <Field name="reference" label="Booking reference">
+            <Input
+              id="reference"
+              name="reference"
+              defaultValue={reference}
+              placeholder="BK-2026-00042"
+              autoComplete="off"
+              className="uppercase"
+            />
+          </Field>
+          <Button type="submit">
+            <SearchCheck className="h-4 w-4" aria-hidden /> Check reference
+          </Button>
+        </form>
+        {error ? (
+          <div className="mt-4">
+            <FormAlert>{error}</FormAlert>
+          </div>
+        ) : null}
+      </Card>
       {booking ? (
         <Card className="mt-6">
           <CardBody>

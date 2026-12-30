@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { PageHeader, PageShell } from "@/components/layout/shell";
 import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { requireUser } from "@/lib/auth/guards";
@@ -72,7 +73,7 @@ export default async function BookingsPage({
       />
       <form
         method="get"
-        className="grid gap-3 border-y border-slate-200 py-4 sm:grid-cols-[1fr_220px_180px_auto]"
+        className="grid gap-3 border-y border-slate-200 py-4 sm:grid-cols-[1fr_200px_180px_auto]"
       >
         <label className="sr-only" htmlFor="q">
           Search bookings
@@ -86,7 +87,7 @@ export default async function BookingsPage({
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
         />
         <label className="sr-only" htmlFor="status">
-          Status
+          Filter by status
         </label>
         <select
           id="status"
@@ -94,13 +95,12 @@ export default async function BookingsPage({
           defaultValue={status}
           className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
         >
-          <option value="ALL">All statuses</option>
+          <option value="ALL">All bookings</option>
+          <option value="PENDING">Pending</option>
+          <option value="APPROVED">Approved</option>
+          <option value="REJECTED">Rejected</option>
+          <option value="CANCELLED">Cancelled</option>
           <option value="UPCOMING">Upcoming approved</option>
-          {BOOKING_STATUSES.map((value) => (
-            <option key={value} value={value}>
-              {BOOKING_STATUS_LABELS[value]}
-            </option>
-          ))}
         </select>
         <label className="sr-only" htmlFor="sort">
           Sort
@@ -123,32 +123,36 @@ export default async function BookingsPage({
         {result.total} booking{result.total === 1 ? "" : "s"}
       </p>
       {result.items.length ? (
-        <div className="divide-y divide-slate-200 border-y border-slate-200">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {result.items.map((booking) => (
             <Link
               key={booking.id}
               href={`/bookings/${booking.id}`}
-              className="grid gap-2 py-4 transition-colors hover:bg-white sm:grid-cols-[1fr_auto] sm:items-center sm:px-2"
+              className="rounded-2xl outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand-600"
             >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900">
-                  {booking.title || booking.purpose}
+              <Card className="flex h-full flex-col gap-3 p-5 transition-shadow hover:shadow-md">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 truncate font-semibold text-slate-900">
+                    {booking.title || booking.purpose}
+                  </p>
+                  <Badge tone={tones[booking.status]}>
+                    {BOOKING_STATUS_LABELS[booking.status]}
+                  </Badge>
+                </div>
+                <p className="text-sm text-slate-600">
+                  {booking.venue_name}
                 </p>
-                <p className="mt-1 text-sm text-slate-600">
-                  {booking.venue_name} · {formatStamp(booking.effective_start)}{" "}
-                  ·{" "}
+                <p className="text-sm text-slate-600">
+                  {formatStamp(booking.effective_start)} ·{" "}
                   {formatTimeRange(
                     booking.effective_start,
                     booking.effective_end,
                   )}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-auto border-t border-slate-100 pt-3 text-xs text-slate-500">
                   {booking.reference}
                 </p>
-              </div>
-              <Badge tone={tones[booking.status]}>
-                {BOOKING_STATUS_LABELS[booking.status]}
-              </Badge>
+              </Card>
             </Link>
           ))}
         </div>

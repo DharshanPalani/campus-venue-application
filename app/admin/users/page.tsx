@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { PageHeader } from "@/components/layout/shell";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Pagination } from "@/components/ui/pagination";
 import { UserStatusButton } from "@/components/admin/user-status-button";
@@ -37,6 +38,9 @@ export default async function AdminUsersPage({
       : "ALL";
   const page = Math.max(1, Number(first(query.page)) || 1);
   const result = await listUsers({ search, role, status, page, pageSize: 10 });
+  const users = [...result.items].sort(
+    (a, b) => Number(!a.is_active) - Number(!b.is_active),
+  );
   const makeHref = (nextPage: number) => {
     const params = new URLSearchParams();
     if (search) params.set("q", search);
@@ -50,7 +54,6 @@ export default async function AdminUsersPage({
     <>
       <PageHeader
         title="Users"
-        description="Manage campus accounts, roles, access, and sessions."
         actions={
           <Link href="/admin/users/new" className={buttonClass()}>
             <Plus className="h-4 w-4" aria-hidden /> Add user
@@ -102,57 +105,77 @@ export default async function AdminUsersPage({
           Filter
         </button>
       </form>
-      <div className="divide-y divide-slate-200 border-y border-slate-200">
-        {result.items.map((user) => (
-          <article
-            key={user.id}
-            className="grid gap-3 py-4 sm:grid-cols-[1fr_auto] sm:items-center"
-          >
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+      {users.length ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {users.map((user) => (
+            <Card
+              key={user.id}
+              className={`flex min-h-48 flex-col justify-between gap-5 p-4 ${
+                user.is_active ? "" : "bg-slate-100"
+              }`}
+            >
+              <div>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <Link
+                    href={`/admin/users/${user.id}/edit`}
+                    className={`break-words text-base font-semibold hover:text-brand-700 ${
+                      user.is_active ? "text-slate-900" : "text-slate-500"
+                    }`}
+                  >
+                    {user.full_name}
+                  </Link>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge tone={user.is_active ? "emerald" : "slate"}>
+                      {user.is_active ? "Active" : "Inactive"}
+                    </Badge>
+                    <Badge tone={user.role === "ADMIN" ? "brand" : "slate"}>
+                      {user.role === "ADMIN" ? "Administrator" : "User"}
+                    </Badge>
+                  </div>
+                </div>
+                <dl className="mt-4 grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium text-slate-500">Email</dt>
+                    <dd className="mt-1 break-words text-sm text-slate-800">
+                      {user.email}
+                    </dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium text-slate-500">
+                      Department
+                    </dt>
+                    <dd className="mt-1 break-words text-sm text-slate-800">
+                      {user.department}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-3 text-xs text-slate-500">
+                  {user.booking_count} bookings · {user.pending_count} pending
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
                 <Link
                   href={`/admin/users/${user.id}/edit`}
-                  className="text-sm font-semibold text-slate-900 hover:text-brand-700"
+                  className={buttonClass({ variant: "outline", size: "sm" })}
                 >
-                  {user.full_name}
+                  Manage
                 </Link>
-                <Badge tone={user.is_active ? "emerald" : "slate"}>
-                  {user.is_active ? "Active" : "Inactive"}
-                </Badge>
-                <Badge tone={user.role === "ADMIN" ? "brand" : "slate"}>
-                  {user.role === "ADMIN" ? "Administrator" : "User"}
-                </Badge>
+                <UserStatusButton
+                  userId={user.id}
+                  isActive={user.is_active}
+                  disabled={user.id === admin.id}
+                />
               </div>
-              <p className="mt-1 truncate text-sm text-slate-600">
-                {user.email} · {user.department}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {user.booking_count} bookings · {user.pending_count} pending
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={`/admin/users/${user.id}/edit`}
-                className={buttonClass({ variant: "outline", size: "sm" })}
-              >
-                Manage
-              </Link>
-              <UserStatusButton
-                userId={user.id}
-                isActive={user.is_active}
-                disabled={user.id === admin.id}
-              />
-            </div>
-          </article>
-        ))}
-      </div>
-      {!result.items.length ? (
+            </Card>
+          ))}
+        </div>
+      ) : (
         <EmptyState
           className="mt-4"
           title="No accounts found"
           description="Try changing the search or account filters."
         />
-      ) : null}
+      )}
       <Pagination
         page={result.page}
         totalPages={result.totalPages}

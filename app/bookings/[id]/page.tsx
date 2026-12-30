@@ -44,14 +44,14 @@ export default async function BookingDetailPage({
   } catch {
     notFound();
   }
-  const { booking, history } = record;
+  const { booking } = record;
   const canEdit = canManageBooking(user, booking);
   const canCancel = canCancelBooking(user, booking);
   const query = await searchParams;
   const createdCount = Number(first(query, "count")) || 1;
 
   return (
-    <PageShell size="narrow">
+    <PageShell>
       <Link
         href="/bookings"
         className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-brand-700"
@@ -70,20 +70,21 @@ export default async function BookingDetailPage({
       {first(query, "created") === "1" ? (
         <p
           role="status"
-          className="mb-5 border-l-4 border-emerald-500 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
         >
           {createdCount > 1
             ? `${createdCount} separate requests were sent to the venue team. You can review them in My bookings.`
             : "Your request was sent to the venue team."}
         </p>
       ) : null}
-      <div className="space-y-5">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <Card>
-          <CardBody>
-            <h2 className="mb-4 text-sm font-semibold text-slate-900">
+          <CardBody className="p-5 sm:p-6">
+            <h2 className="mb-5 text-base font-semibold text-slate-900">
               Booking details
             </h2>
             <DetailList
+              className="gap-x-10 gap-y-5"
               items={[
                 {
                   label: "Venue",
@@ -131,7 +132,7 @@ export default async function BookingDetailPage({
               ]}
             />
             {booking.decision_reason ? (
-              <div className="mt-5 border-t border-slate-100 pt-4">
+              <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <p className="text-xs font-medium uppercase text-slate-500">
                   Review note
                 </p>
@@ -140,60 +141,52 @@ export default async function BookingDetailPage({
                 </p>
               </div>
             ) : null}
-            {booking.status === "APPROVED" ? (
-              <a
-                href={`/api/bookings/${booking.id}/pass.pdf`}
-                className={`${buttonClass({ variant: "outline", size: "sm" })} mt-5`}
-              >
-                <Download className="h-4 w-4" aria-hidden /> Download booking
-                pass
-              </a>
-            ) : null}
-            {canEdit ? (
-              <Link
-                href={`/bookings/${booking.id}/edit`}
-                className={`${buttonClass({ variant: "outline", size: "sm" })} mt-5`}
-              >
-                Edit request
-              </Link>
-            ) : null}
-            {canCancel ? <CancelBookingForm bookingId={booking.id} /> : null}
           </CardBody>
         </Card>
-        <section>
-          <h2 className="mb-3 text-base font-semibold text-slate-900">
-            Activity
-          </h2>
-          <ol className="space-y-0 border-l border-slate-200 pl-5">
-            {history.map((entry) => (
-              <li
-                key={entry.id}
-                className="relative border-b border-slate-100 py-3 last:border-0"
-              >
-                <span className="absolute -left-[1.58rem] top-4 h-2 w-2 rounded-full bg-brand-500 ring-4 ring-background" />
-                <p className="text-sm font-medium text-slate-900">
-                  {entry.summary}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  {entry.actor_name ?? "System"} ·{" "}
-                  {formatStamp(entry.created_at)}
-                </p>
-                {entry.note ? (
-                  <p className="mt-2 text-sm text-slate-600">{entry.note}</p>
-                ) : null}
-                {entry.changes.length ? (
-                  <ul className="mt-2 space-y-1 text-xs text-slate-600">
-                    {entry.changes.map((change) => (
-                      <li key={change.field}>
-                        {change.label}: {change.from} → {change.to}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </section>
+        <Card className="h-fit">
+          <CardBody className="p-5 sm:p-6">
+            <h2 className="mb-4 text-base font-semibold text-slate-900">
+              Actions
+            </h2>
+            <div className="grid gap-2">
+              {booking.status === "APPROVED" ? (
+                <a
+                  href={`/api/bookings/${booking.id}/pass.pdf`}
+                  className={buttonClass({
+                    variant: "outline",
+                    size: "sm",
+                    full: true,
+                  })}
+                >
+                  <Download className="h-4 w-4" aria-hidden />
+                  Download booking pass
+                </a>
+              ) : null}
+              {canEdit ? (
+                <Link
+                  href={`/bookings/${booking.id}/edit`}
+                  className={buttonClass({
+                    variant: "outline",
+                    size: "sm",
+                    full: true,
+                  })}
+                >
+                  Edit request
+                </Link>
+              ) : null}
+            </div>
+            {canCancel ? (
+              <div className="mt-4">
+                <CancelBookingForm bookingId={booking.id} />
+              </div>
+            ) : null}
+            {!canEdit && !canCancel && booking.status !== "APPROVED" ? (
+              <p className="text-sm text-slate-600">
+                No actions are available for this booking.
+              </p>
+            ) : null}
+          </CardBody>
+        </Card>
       </div>
     </PageShell>
   );
